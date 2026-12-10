@@ -163,5 +163,15 @@
     "company": "WTW",
     "ats": "oracle",
     "slug": "https://eedu.fa.em3.oraclecloud.com|CX_1003"
+  },
+  {
+    "company": "Millennium",
+    "ats": "eightfold",
+    "slug": "https://mlp.eightfold.ai|mlp.com"
+  },
+  {
+    "company": "BCG",
+    "ats": "eightfold",
+    "slug": "https://bcg.eightfold.ai|bcg.com"
   }
 ]

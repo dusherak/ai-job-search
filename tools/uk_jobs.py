@@ -2,8 +2,8 @@
 """UK job search over public, unauthenticated sources (UK mode for /scrape).
 
 Sources:
-  * Employer job boards on Greenhouse, Lever, Workable, Workday and Oracle
-    Recruiting Cloud, listed in uk/employers.json (the public JSON endpoints each
+  * Employer job boards on Greenhouse, Lever, Workable, Workday, Oracle
+    Recruiting Cloud and Eightfold, listed in uk/employers.json (the public JSON endpoints each
     employer's own careers page calls; Workday's search is a JSON POST).
   * TargetJobs, the UK graduate board, via its public sitemap plus the
     schema.org JobPosting data on each job page.
@@ -20,7 +20,8 @@ Rules this tool keeps, on purpose:
 
 Usage:
   python3 tools/uk_jobs.py search [--keywords "analyst,graduate"] [--location london]
-                                  [--days 14] [--source ats|targetjobs|all]
+                                  [--exclude "senior,director"] [--days 14]
+                                  [--source ats|targetjobs|all]
                                   [--max-pages 150] [--format json|table]
 
 Output (json): {"results": [{title, company, location, date, deadline, url, portal}],
@@ -118,8 +119,9 @@ def iso(value):
     """Anything date-like -> YYYY-MM-DD, or None."""
     if value in (None, ""):
         return None
-    if isinstance(value, (int, float)):  # Lever: epoch milliseconds
-        return dt.datetime.fromtimestamp(value / 1000, dt.timezone.utc).date().isoformat()
+    if isinstance(value, (int, float)):  # Lever sends epoch milliseconds, Eightfold epoch seconds
+        secs = value / 1000 if value > 1e11 else value
+        return dt.datetime.fromtimestamp(secs, dt.timezone.utc).date().isoformat()
     m = re.match(r"(\d{4}-\d{2}-\d{2})", str(value))
     return m.group(1) if m else None
 
@@ -206,7 +208,42 @@ def oracle(company, spec, skipped, pages=8):
         time.sleep(1)
 
 
-ATS = {"greenhouse": greenhouse, "lever": lever, "workable": workable, "workday": workday, "oracle": oracle}
+def eightfold(company, spec, skipped, pages=10):
+    """spec: 'https://<tenant>.eightfold.ai|<domain>', e.g. 'https://mlp.eightfold.ai|mlp.com'.
+    Tenants run one of two public search APIs; the newer one is tried first."""
+    host, domain = spec.split("|")
+    probe = []  # a failure on the first API is not reported if the second one works
+    first = fetch_json(f"{host}/api/pcsx/search?domain={domain}&query=&location=London&start=0&sort_by=timestamp",
+                       probe, f"eightfold:{company}")
+    if first is not None and (first.get("data") or {}).get("positions") is not None:
+        for start in range(0, pages * 10, 10):
+            d = first if start == 0 else fetch_json(
+                f"{host}/api/pcsx/search?domain={domain}&query=&location=London&start={start}&sort_by=timestamp",
+                skipped, f"eightfold:{company}")
+            pos = ((d or {}).get("data") or {}).get("positions") or []
+            for q in pos:
+                yield {"title": q.get("name"), "company": company, "location": "; ".join(q.get("locations") or []),
+                       "date": iso(q.get("postedTs")), "deadline": None,
+                       "url": f"{host}/careers/job/{q.get('id')}", "portal": "eightfold"}
+            if len(pos) < 10:
+                return
+            time.sleep(1)
+        return
+    for start in range(0, pages * 10, 10):
+        d = fetch_json(f"{host}/api/apply/v2/jobs?domain={domain}&location=London&start={start}&num=10&sort_by=timestamp",
+                       skipped, f"eightfold:{company}")
+        pos = (d or {}).get("positions") or []
+        for q in pos:
+            yield {"title": q.get("name"), "company": company, "location": q.get("location") or "",
+                   "date": iso(q.get("t_create")), "deadline": None,
+                   "url": q.get("canonicalPositionUrl") or f"{host}/careers/job/{q.get('id')}", "portal": "eightfold"}
+        if len(pos) < 10:
+            return
+        time.sleep(1)
+
+
+ATS = {"greenhouse": greenhouse, "lever": lever, "workable": workable, "workday": workday, "oracle": oracle,
+       "eightfold": eightfold}
 
 
 def parse_jobposting(html):
@@ -253,7 +290,8 @@ def targetjobs(keywords, days, max_pages, skipped):
     # newest first: TargetJobs job URLs end in an increasing numeric id
     todo.sort(key=lambda u: -int(re.search(r"-(\d+)$", u).group(1)) if re.search(r"-(\d+)$", u) else 0)
     if len(todo) > max_pages:
-        skipped.append({"source": "targetjobs", "reason": f"{len(todo) - max_pages} pages over --max-pages not read"})
+        skipped.append({"source": "targetjobs",
+                        "reason": f"{len(todo) - max_pages} older matching pages not read (raise --max-pages to read more)"})
     todo = todo[:max_pages]
     for n, url in enumerate(todo, 1):
         progress(f"TargetJobs: reading page {n}/{len(todo)}")
@@ -281,6 +319,18 @@ def matches(text, keywords):
     return not keywords or any(k in text for k in keywords)
 
 
+def stale_intake(title, year=None):
+    """True when the title names an intake year already past, e.g. 'Graduates (2021 Summer intake)'."""
+    year = year or dt.date.today().year
+    return any(int(y) < year for y in re.findall(r"\b(20\d\d)\b", title or ""))
+
+
+def excluded(title, words):
+    """True when the title contains any exclude word as a whole word ("lead" not in "Leadership")."""
+    t = (title or "").lower()
+    return any(re.search(rf"\b{re.escape(w)}\b", t) for w in words)
+
+
 AREAS = {"london": ("london", "canary wharf")}  # employers often name the site, not the city
 
 
@@ -296,6 +346,7 @@ def in_location(job, location):
 
 def search(args):
     keywords = [k.strip().lower() for k in args.keywords.split(",") if k.strip()]
+    exclude = [k.strip().lower() for k in args.exclude.split(",") if k.strip()]
     location = args.location.strip().lower()
     cutoff = (dt.date.today() - dt.timedelta(days=args.days)).isoformat()
     results, skipped = [], []
@@ -315,7 +366,8 @@ def search(args):
             if in_location(j, location) and (not j["deadline"] or j["deadline"] >= dt.date.today().isoformat()):
                 results.append(j)
     # 14-day window, like /scrape; undated postings are kept and flagged by /scrape as "date unknown"
-    results = [j for j in results if not j["date"] or j["date"] >= cutoff]
+    results = [j for j in results if (not j["date"] or j["date"] >= cutoff)
+               and not excluded(j["title"], exclude) and not stale_intake(j["title"])]
     progress("")
     results.sort(key=lambda j: j["date"] or "", reverse=True)  # newest first, undated last
     seen, unique = set(), []
@@ -349,6 +401,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("search")
     s.add_argument("--keywords", default="", help="comma-separated; matched against job titles")
+    s.add_argument("--exclude", default="", help='comma-separated whole words that drop a role, e.g. "senior,director"')
     s.add_argument("--location", default="london", help='text the job location must contain (default: london; "" for anywhere)')
     s.add_argument("--days", type=int, default=14, help="only roles posted in the last N days (default: 14)")
     s.add_argument("--source", choices=["ats", "targetjobs", "all"], default="all",

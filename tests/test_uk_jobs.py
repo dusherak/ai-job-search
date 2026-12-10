@@ -60,7 +60,7 @@ class SourceTests(unittest.TestCase):
         ]}
         routes = {"https://boards-api.greenhouse.io/robots.txt": (200, ROBOTS_OK),
                   "https://boards-api.greenhouse.io/v1/boards/acme/jobs": (200, json.dumps(board))}
-        args = mock.Mock(keywords="analyst", location="london", days=14, source="ats", max_pages=0)
+        args = mock.Mock(keywords="analyst", exclude="", location="london", days=14, source="ats", max_pages=0)
         with mock.patch.object(uk_jobs, "get", fake_get(routes)), \
              mock.patch.object(uk_jobs, "EMPLOYERS", mock.Mock(exists=lambda: True, read_text=lambda **k: json.dumps(
                  [{"company": "Acme", "ats": "greenhouse", "slug": "acme"}]))):
@@ -118,3 +118,22 @@ def test_oracle_parses_requisitions():
     assert jobs == [{"title": "Analyst", "company": "Lazard", "location": "London", "date": "2026-12-01",
                      "deadline": None, "url": "https://h/hcmUI/CandidateExperience/en/sites/SITE/job/7",
                      "portal": "oracle"}]
+
+
+def test_epoch_seconds_and_millis():
+    assert uk_jobs.iso(1765324800) == "2025-12-10"        # Eightfold: seconds
+    assert uk_jobs.iso(1765324800000) == "2025-12-10"     # Lever: milliseconds
+
+
+def test_exclude_is_whole_word():
+    words = ["senior", "lead", "vp"]
+    assert uk_jobs.excluded("Senior Credit Analyst", words)
+    assert uk_jobs.excluded("Team Lead, Payments", words)
+    assert not uk_jobs.excluded("Graduate Leadership Programme", words)
+    assert not uk_jobs.excluded("Summer Analyst", words)
+
+
+def test_stale_intake_years():
+    assert uk_jobs.stale_intake("Graduates (2021 Summer intake)", 2026)
+    assert not uk_jobs.stale_intake("2027 Summer Analyst Programme", 2026)
+    assert not uk_jobs.stale_intake("Graduate Analyst", 2026)

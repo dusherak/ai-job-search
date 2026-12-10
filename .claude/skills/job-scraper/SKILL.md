@@ -85,7 +85,7 @@ If a CLI tool exits with a non-zero code, log the error message and continue —
 
 #### 1b-UK. UK mode source (when CLAUDE.md sets `Market: UK`)
 
-Run `python3 tools/uk_jobs.py search --keywords "<comma-separated plain terms>" --location <city> --format json` once per priority category (it searches every employer in `uk/employers.json` plus the TargetJobs sitemap, so one call per category, not per term). Tag its results with `portal: uk_jobs` plus the per-result `portal` value it returns, `source: cli`. Report every `skipped` entry it prints in the Step 5 summary as `skipped (robots/blocked): <source> - <reason>`; never retry a skipped source another way. Then use the WebSearch fallback with `search-queries-uk.md` for boards it does not cover.
+Run `python3 tools/uk_jobs.py search --keywords "<comma-separated plain terms>" --exclude "<seniority exclude list from search-queries-uk.md, for a student or graduate candidate>" --location <city> --format json` once per priority category (it searches every employer in `uk/employers.json` plus the TargetJobs sitemap, so one call per category, not per term). Tag its results with `portal: uk_jobs` plus the per-result `portal` value it returns, `source: cli`. Report every `skipped` entry it prints in the Step 5 summary as `skipped (robots/blocked): <source> - <reason>`; never retry a skipped source another way. Then use the WebSearch fallback with `search-queries-uk.md` for boards it does not cover.
 
 #### 1c. WebSearch fallback
 

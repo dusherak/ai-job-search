@@ -10,7 +10,7 @@ fallback and are never passed to a CLI.
 
 | Source | How `/scrape` reaches it |
 |---|---|
-| Employer boards on Greenhouse, Lever, Workable, Workday, Oracle | `tools/uk_jobs.py` (public JSON APIs, robots.txt enforced). Add employers to `uk/employers.json`. Workday sites may answer 429 (busy): they are skipped and listed, so retry later. JPMorgan's Oracle host refuses robots.txt: check jpmorganchase.com/careers by hand. |
+| Employer boards on Greenhouse, Lever, Workable, Workday, Oracle, Eightfold | `tools/uk_jobs.py` (public JSON APIs, robots.txt enforced). Add employers to `uk/employers.json`. Workday sites may answer 429 (busy): they are skipped and listed, so retry later. JPMorgan's Oracle host refuses robots.txt: check jpmorganchase.com/careers by hand. |
 | TargetJobs | `tools/uk_jobs.py` (public sitemap + JobPosting data, 1 page/s). |
 | Prospects, Civil Service Jobs | WebSearch `site:` fallback below (Prospects lists vacancies only via JavaScript). |
 | Gradcracker, eFinancialCareers | Bot-checked: WebSearch `site:` fallback below, never fetch the site itself. |
@@ -18,6 +18,15 @@ fallback and are never passed to a CLI.
 | Indeed UK | Terms forbid scraping: check by hand. |
 | Reed, Adzuna | Official APIs need a free key and their robots.txt disallows the API paths for crawlers; not used. |
 | LinkedIn | Community `linkedin-search` portal if installed, else by hand. Never log in from the agent. |
+
+## Seniority exclude list (uk_jobs.py --exclude)
+
+For a student or graduate candidate, pass this on every `uk_jobs.py` call so experienced-hire
+roles never reach `/rank`. Words match whole words in the title only. Remove a word if the
+candidate's target titles use it.
+```
+senior, sr, manager, director, vice president, vp, avp, head, principal, lead, leader, partner, experienced, executive director, managing director, chief
+```
 
 ## Priority 1: Front-office graduate and internship roles
 

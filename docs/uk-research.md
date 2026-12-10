@@ -112,6 +112,7 @@ a readable robots.txt that allows the path are used by `tools/uk_jobs.py`.
 | TargetJobs | `Allow: /`; sitemap at `/sitemap-0.xml`, job pages carry schema.org JobPosting | **Yes**, 1 page per second, capped |
 | Workday job sites (`*.myworkdayjobs.com`) | Readable where answered (e.g. Barclays: disallows only `/Private/`, `/refreshFacet/`); Workday answers **429** to repeated calls across all its employer sites | **Yes** (added 10 Dec), 5 s between firms, one 10 s retry on 429, then skipped |
 | Oracle Recruiting Cloud (`*.oraclecloud.com`) | Lazard host: no robots.txt (404 = allowed). **JPMorgan host: robots.txt 403** | **Yes** for Lazard, Schroders, WTW; **JPMorgan skipped** (policy unreadable) |
+| Eightfold (`*.eightfold.ai`) | Millennium and BCG hosts allow both public search APIs (`/api/pcsx/search`, `/api/apply/v2/jobs`) | **Yes** (Millennium, BCG) |
 | Prospects | Allows job pages (disallows `/redirect/`, `/apply`), but vacancy lists are drawn by JavaScript and the sitemap lists only advice pages | **No**: nothing static to read (not a bot check); WebSearch `site:` fallback |
 | Gradcracker | robots.txt allows job pages, but `/sitemap.xml` served a **Cloudflare "Just a moment" challenge** (10 Dec) | **No: bot check, skipped**, check by hand |
 | eFinancialCareers | robots.txt disallows `/search`; the jobs sitemap served an **AWS WAF "Human Verification" page** (10 Dec) | **No: bot check, skipped**, check by hand |
