@@ -90,9 +90,9 @@ def find(rows, company, route=None):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Check the UK Register of Licensed Sponsors")
-    p.add_argument("company")
-    p.add_argument("--route", default="Skilled Worker", help='route to require; "" for any')
-    p.add_argument("--json", action="store_true")
+    p.add_argument("company", help='employer name, e.g. "Goldman Sachs" (Ltd, plc, LLP etc. are ignored)')
+    p.add_argument("--route", default="Skilled Worker", help='visa route to require (default: Skilled Worker; "" for any)')
+    p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--refresh", action="store_true", help="ignore the 24h cache")
     a = p.parse_args(argv)
     try:
@@ -104,11 +104,20 @@ def main(argv=None):
     if a.json:
         print(json.dumps({"query": a.company, "route": a.route, "matches": matches[:25]}, indent=2, ensure_ascii=False))
     elif matches:
-        print(f"{len(matches)} licensed match(es) for {a.company!r} on route {a.route or 'any'}:")
+        n = len(matches)
+        verdict = "Yes" if any(m["exact"] for m in matches) else "Probably"
+        print(f"{verdict}: {a.company!r} is on the UK sponsor register ({n} entr{'y' if n == 1 else 'ies'}, route: {a.route or 'any'}).")
         for m in matches[:25]:
-            print(f"  {'=' if m['exact'] else '~'} {m['name']} ({m['town']}) - {m['rating']} - {m['route']}")
+            tag = "exact" if m["exact"] else "similar name"
+            print(f"  - {m['name']}, {m['town'] or 'town not given'}  [{m['rating']}]  ({tag})")
+        if n > 25:
+            print(f"  ...and {n - 25} more. Use a more specific name.")
+        if not any(m["exact"] for m in matches):
+            print("Only similar names matched: confirm it is the same employer (legal name is in the job ad or website footer).")
     else:
-        print(f"No match for {a.company!r} on route {a.route or 'any'}. Check the legal entity name before concluding.")
+        print(f"No: no entry for {a.company!r} on route {a.route or 'any'}.")
+        print("Before ruling the job out, try the employer's legal entity name (job ad or website footer),"
+              " e.g. \"Goldman Sachs International\".")
     return 0 if matches else 1
 
 

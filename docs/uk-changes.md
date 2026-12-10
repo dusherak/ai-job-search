@@ -26,6 +26,7 @@ the UK rules automatically; non-UK postings behave exactly as upstream.
 | `/gmail-sync` | UK mode: UK test/video-interview senders (HireVue, Cappfinity, SHL, Sova, Arctic Shores, Oracle, Eightfold, Pinpoint, Workable) and "assessment centre"/"superday" phrases; strips Limited/plc/LLP when matching. |
 | `tests/test_uk_jobs.py`, `tests/test_uk_sponsor_check.py`, `tests/test_salary_uk_suffixes.py` (new) | Offline tests (no network). |
 | `docs/how-it-works.md`, `docs/uk-research.md`, `docs/uk-changes.md` (new) | Study notes, sources, this summary. |
+| `README.md` | A short UK mode box near the top: how to switch it on, and the two tools you can run yourself (`--format table` prints a readable list with links; the sponsor check answers Yes / Probably / No in plain words). |
 
 ## What was checked
 

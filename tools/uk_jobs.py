@@ -185,7 +185,9 @@ def targetjobs(keywords, days, max_pages, skipped):
     todo.sort(key=lambda u: -int(re.search(r"-(\d+)$", u).group(1)) if re.search(r"-(\d+)$", u) else 0)
     if len(todo) > max_pages:
         skipped.append({"source": "targetjobs", "reason": f"{len(todo) - max_pages} pages over --max-pages not read"})
-    for url in todo[:max_pages]:
+    todo = todo[:max_pages]
+    for n, url in enumerate(todo, 1):
+        progress(f"TargetJobs: reading page {n}/{len(todo)}")
         ok, why = robots_ok(url)
         if not ok:
             continue
@@ -197,6 +199,12 @@ def targetjobs(keywords, days, max_pages, skipped):
         rec = parse_jobposting(html) if code == 200 else None
         if rec and rec["title"]:
             yield dict(rec, url=url, portal="targetjobs")
+
+
+def progress(msg):
+    """One updating status line on an interactive terminal; silent when piped."""
+    if sys.stderr.isatty():
+        print(f"\r\033[K{msg}", end="", file=sys.stderr, flush=True)
 
 
 def matches(text, keywords):
@@ -216,7 +224,8 @@ def search(args):
     results, skipped = [], []
     if args.source in ("ats", "all"):
         employers = json.loads(EMPLOYERS.read_text(encoding="utf-8")) if EMPLOYERS.exists() else []
-        for e in employers:
+        for n, e in enumerate(employers, 1):
+            progress(f"Employer boards: {n}/{len(employers)} {e.get('company', '')}")
             fn = ATS.get(e.get("ats"))
             if not fn:
                 skipped.append({"source": e.get("company", "?"), "reason": f"unsupported ats {e.get('ats')!r}"})
@@ -230,6 +239,8 @@ def search(args):
                 results.append(j)
     # 14-day window, like /scrape; undated postings are kept and flagged by /scrape as "date unknown"
     results = [j for j in results if not j["date"] or j["date"] >= cutoff]
+    progress("")
+    results.sort(key=lambda j: j["date"] or "", reverse=True)  # newest first, undated last
     seen, unique = set(), []
     for j in results:
         if j["url"] and j["url"] not in seen:
@@ -238,25 +249,42 @@ def search(args):
     return {"results": unique, "skipped": skipped}
 
 
+def table(out):
+    """Human-readable listing: one block per role, newest first, then what was skipped."""
+    res, lines = out["results"], []
+    if not res:
+        lines.append("No matching roles. Try fewer --keywords, a larger --days, or --location \"\".")
+    for j in res:
+        when = j["date"] or "date unknown"
+        due = f"  ·  closes {j['deadline']}" if j.get("deadline") else ""
+        lines += [f"{j['title']}", f"  {j['company']}  ·  {(j['location'] or 'location not given').strip()}  ·  posted {when}{due}",
+                  f"  {j['url']}", ""]
+    if res:
+        lines.append(f"{len(res)} role{'s' * (len(res) != 1)} found.")
+    if out["skipped"]:
+        lines.append(f"\nSkipped {len(out['skipped'])} source(s) (not read, nothing worked around):")
+        lines += [f"  - {s['source']}: {s['reason']}" for s in out["skipped"]]
+    return "\n".join(lines)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("search")
     s.add_argument("--keywords", default="", help="comma-separated; matched against job titles")
-    s.add_argument("--location", default="london")
-    s.add_argument("--days", type=int, default=14)
-    s.add_argument("--source", choices=["ats", "targetjobs", "all"], default="all")
-    s.add_argument("--max-pages", type=int, default=150, help="cap on TargetJobs pages read")
-    s.add_argument("--format", choices=["json", "table"], default="json")
+    s.add_argument("--location", default="london", help='text the job location must contain (default: london; "" for anywhere)')
+    s.add_argument("--days", type=int, default=14, help="only roles posted in the last N days (default: 14)")
+    s.add_argument("--source", choices=["ats", "targetjobs", "all"], default="all",
+                   help="ats = employer boards in uk/employers.json, targetjobs = TargetJobs, all = both (default)")
+    s.add_argument("--max-pages", type=int, default=150, help="cap on TargetJobs pages read, one a second (default: 150)")
+    s.add_argument("--format", choices=["json", "table"], default="json",
+                   help="json for /scrape (default), table to read yourself")
     args = p.parse_args(argv)
     out = search(args)
     if args.format == "json":
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
-        for j in out["results"]:
-            print(f"{j['date'] or '?':10}  {j['company'][:24]:24}  {j['title'][:60]:60}  {j['location'][:30]}")
-        for s_ in out["skipped"]:
-            print(f"skipped: {s_['source']} - {s_['reason']}", file=sys.stderr)
+        print(table(out))
     return 0
 
 

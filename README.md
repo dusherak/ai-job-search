@@ -37,6 +37,18 @@
 >
 > This project has **no affiliated cryptocurrency, token, or paid sponsorship program**. Anything claiming otherwise is unauthorized and should be treated as a scam. The only ways to support the project are the Ko-fi link below and contributing on GitHub.
 
+> **🇬🇧 UK mode (this fork).** Applying for UK jobs? Run `/setup` and answer **UK** when it asks for your market
+> (or set `- **Market:** UK` in `CLAUDE.md`). UK postings then get UK-style CVs (1 page for finance graduate
+> roles, no photo or date of birth) and letters, a visa-sponsor check against the official GOV.UK register,
+> and prep for online tests, HireVue and assessment centres. Two tools also work on their own:
+>
+> ```bash
+> python3 tools/uk_jobs.py search --keywords "analyst,graduate" --format table
+> python3 tools/uk_sponsor_check.py "Goldman Sachs"
+> ```
+>
+> What changed and why: [`docs/uk-changes.md`](docs/uk-changes.md). Sources: [`docs/uk-research.md`](docs/uk-research.md).
+
 ## Does it actually work?
 
 I'm a geophysicist by training. When my position was cut in late 2025, I built this framework to run my own job search - the same `/scrape`, `/apply`, and `/interview` workflow in this repo, used weekly, on my own career. I was upfront about it with every employer I spoke to, and instead of counting against me, it usually sparked a genuine technical conversation.

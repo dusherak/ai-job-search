@@ -85,3 +85,13 @@ class SourceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_table_shows_link_count_and_skipped():
+    out = {"results": [{"title": "Analyst", "company": "Acme", "location": "London ", "date": None,
+                        "deadline": "2027-01-05", "url": "https://x/1", "portal": "greenhouse"}],
+           "skipped": [{"source": "lever:acme", "reason": "HTTP 404"}]}
+    text = uk_jobs.table(out)
+    assert "https://x/1" in text and "date unknown" in text and "closes 2027-01-05" in text
+    assert "1 role found." in text and "lever:acme: HTTP 404" in text and "London  ·" in text
+    assert "No matching roles" in uk_jobs.table({"results": [], "skipped": []})
