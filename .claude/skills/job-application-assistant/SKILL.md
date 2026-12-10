@@ -3,9 +3,10 @@ name: job-application-assistant
 description: >
   Assists with job applications: evaluating job postings, tailoring CVs, writing cover letters,
   and preparing for interviews. Triggers on keywords like: job posting, job application, CV,
-  cover letter, resume, interview prep, job fit, career, application, apply, ansøgning, stilling
+  cover letter, resume, interview prep, job fit, career, application, apply, ansøgning, stilling, graduate scheme, spring week,
+  internship, assessment centre, superday, HireVue, sponsorship
 allowed-tools: Read, Glob, Grep, WebFetch, WebSearch, Edit, Write, AskUserQuestion
-framework_version: 1.3.9
+framework_version: 1.4.0
 ---
 
 # Job Application Assistant
@@ -17,6 +18,8 @@ framework_version: 1.3.9
 ## Workflow
 
 When the user provides a job posting (URL or text), follow this workflow:
+
+**UK mode:** when CLAUDE.md sets `Market: UK` or the posting is in the United Kingdom, also read `11-uk-market.md` before Step 1 and follow it in every step below (it overrides the CV length, spelling, sign-off and eligibility rules for UK postings). For interview prep in the UK, add `12-uk-assessments.md` to Step 4.
 
 ### Step 1: Research & Evaluate Fit
 - Fetch the job posting content (use WebFetch for URLs). **A 403 is not a dead end** - follow the escalation order in `09-web-research.md` before concluding a page is unavailable, and prefer the employer's own careers posting over an aggregator listing
@@ -71,6 +74,8 @@ When the user provides a job posting (URL or text), follow this workflow:
 | `08-application-forms.md` | Portal free-text fields: self-introduction, project entries, character-limited pitches |
 | `09-web-research.md` | Fetching postings and company pages: trust boundary, the WebFetch 403 fallback, escalation order, claim verification |
 | `10-echo-traps.md` | Posting voice words, phrase lifts and website echoes; flag table |
+| `11-uk-market.md` | UK mode: UK CV and letter conventions, sponsor-register eligibility check, forms the agent must not fill, UK job sources |
+| `12-uk-assessments.md` | UK mode: online tests, video interviews, assessment centres, technical and commercial-awareness prep |
 
 ---
 

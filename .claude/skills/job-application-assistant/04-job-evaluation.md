@@ -1,5 +1,5 @@
 ---
-framework_version: 1.3.0
+framework_version: 1.4.0
 ---
 
 # Job Evaluation Framework
@@ -27,6 +27,8 @@ Read the posting's eligibility / work rights / "who can apply" section **verbati
 2. **A company-wide "we accept international applicants" statement is not role-level permission.** The common pattern is a general welcome followed by a *named list* of the specific programs or service lines it covers. Confirm the **specific posting or stream** appears on that list before drafting.
 
 **Report an eligibility failure to the user with the quoted source** rather than silently dropping the role. They may know something about their own status that the profile does not record.
+
+**UK postings:** after the checks above, run the UK specifics in `11-uk-market.md` section 4 (Register of Licensed Sponsors lookup with `tools/uk_sponsor_check.py`, "right to work" wording, the Skilled Worker salary floor, Graduate visa length) and report its one-line `UK eligibility:` result.
 
 A role that fails this gate is not scored and not drafted. Everything below applies only to roles that pass it.
 
@@ -182,7 +184,7 @@ Present the evaluation as:
 
 ### Company Research Checklist
 - [ ] Checked company website (mission, values, recent news)
-- [ ] Checked review sites (Glassdoor, Jobindex, etc.)
+- [ ] Checked review sites (Glassdoor, Jobindex, etc.; UK: Glassdoor UK, RateMyPlacement, TargetJobs employer pages)
 - [ ] Checked LinkedIn for team size, recent hires, connections
 - [ ] Checked media for restructuring, growth, or workplace issues
 - [ ] Identified network contacts who may know the team/manager

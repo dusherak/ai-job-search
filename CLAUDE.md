@@ -28,6 +28,7 @@ This repo is a job application workspace. Claude acts as a career advisor and ap
   lower level than a posting wants is flagged for your own judgment, not auto-rejected. See
   04-job-evaluation.md's Language Gate. -->
 - **CV language:** [YOUR_CV_LANGUAGE] <!-- English unless your market expects otherwise; /setup asks -->
+- **Market:** [YOUR_MARKET] <!-- "UK" turns on UK mode: .claude/skills/job-application-assistant/11-uk-market.md and 12-uk-assessments.md apply to UK postings (UK spelling, GBP, sponsor-register check, 1-page finance graduate CV). Anything else, or the placeholder, keeps the default behaviour. -->
 
 - **Status:** [YOUR_EMPLOYMENT_STATUS]
 - **LinkedIn headline:** "[YOUR_LINKEDIN_HEADLINE]"
@@ -126,7 +127,8 @@ After creating or updating a CV or cover letter, re-read the generated file and 
 - [ ] Nice-to-have requirements are highlighted where there is a match
 
 ### Consistency
-- [ ] CV follows the standard 2-page moderncv/banking format
+- [ ] CV follows the standard 2-page moderncv/banking format (UK postings: the length rule in `11-uk-market.md` section 2 replaces this, e.g. exactly 1 page for finance graduate roles)
+- [ ] UK postings: UK spelling, `£` amounts, UK date format, salutation and sign-off agree (`11-uk-market.md` sections 1 and 3), and nothing from its "never put on a UK CV" list
 - [ ] Cover letter uses cover.cls template and established structure
 - [ ] Tone is consistent across CV and cover letter
 - [ ] No contradictions between CV and cover letter content

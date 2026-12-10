@@ -57,6 +57,8 @@ STRIP_PATTERNS = [
     r"\(vg\)", r"\(.*?\)",  # (VG) and other parentheticals
     r"\bdanmark\b", r"\bdenmark\b", r"\bscandinavia\b", r"\bnordic\b",
     r"\bgroup\b", r"\bholding\b",
+    # UK legal forms (UK fork): "Acme Limited", "Acme plc", "Acme LLP"
+    r"\blimited\b", r"\bltd\.?(?=\s|$)", r"\bplc\b", r"\bllp\b", r"\buk\b",
     r",\s*.*$",  # everything after comma (sub-entities)
 ]
 

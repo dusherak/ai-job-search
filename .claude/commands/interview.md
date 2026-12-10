@@ -34,6 +34,7 @@ v1 preps for a **specific application**. Generic no-target practice is out of sc
    - `.claude/skills/job-application-assistant/01-candidate-profile.md`
    - `.claude/skills/job-application-assistant/02-behavioral-profile.md`
    - `.claude/skills/job-application-assistant/04-job-evaluation.md`
+   - UK employer or `Market: UK`: also `.claude/skills/job-application-assistant/12-uk-assessments.md`, and treat online tests, HireVue, assessment centre and superday as stages (its honesty rule applies: practice and coaching only, never help during a live test)
 
 ---
 
