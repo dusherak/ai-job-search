@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Is an employer on the UK Register of Licensed Sponsors (workers)?
+
+Reads the register that UK Visas and Immigration publishes on GOV.UK (a CSV
+updated most working days). The CSV link changes each day, so it is found
+through GOV.UK's public Content API for the publication page. The file is
+cached in the system temp directory for 24 hours.
+
+A match means the organisation holds a licence; it does NOT mean a given
+role will be sponsored (the job must also be eligible and pay the salary
+threshold - see .claude/skills/job-application-assistant/11-uk-market.md).
+No match is a strong warning sign, but names on the register are legal
+entity names ("Goldman Sachs International", "J.P. Morgan Securities plc"),
+so check near-misses and the employer's own careers page before ruling a role
+out.
+
+Usage:
+  python3 tools/uk_sponsor_check.py "Company name" [--route "Skilled Worker"] [--json] [--refresh]
+
+Exit codes: 0 at least one licensed match on the route; 1 none; 2 could not
+read the register.
+"""
+
+import argparse
+import csv
+import io
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+import urllib.request
+
+PAGE_API = "https://www.gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers"
+UA = "ai-job-search-uk/0.1 (personal job search)"
+CACHE = os.path.join(tempfile.gettempdir(), "ai-job-search-uk-sponsor-register.csv")
+MAX_AGE = 24 * 3600
+
+# Legal-form and filler words dropped before comparing names.
+NOISE = {"ltd", "limited", "plc", "llp", "lp", "llc", "inc", "uk", "u.k.", "group", "holdings", "holding",
+         "international", "europe", "emea", "the", "and", "&", "co", "company", "services", "t/a"}
+
+
+def norm(name):
+    words = re.sub(r"[^a-z0-9& ]+", " ", (name or "").lower().replace(".", "")).split()
+    return " ".join(w for w in words if w not in NOISE)
+
+
+def _get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def load_register(refresh=False):
+    if refresh or not os.path.exists(CACHE) or time.time() - os.path.getmtime(CACHE) > MAX_AGE:
+        meta = json.loads(_get(PAGE_API))
+        urls = [a.get("url", "") for a in meta.get("details", {}).get("attachments", [])
+                if a.get("url", "").lower().endswith(".csv")]
+        if not urls:
+            raise RuntimeError("no CSV attachment on the GOV.UK register page")
+        data = _get(urls[0])
+        with open(CACHE, "wb") as f:
+            f.write(data)
+    with open(CACHE, encoding="utf-8-sig", errors="replace") as f:
+        return list(csv.DictReader(f))
+
+
+def find(rows, company, route=None):
+    """Rows whose normalised name contains, or is contained in, the query's."""
+    q = norm(company)
+    if not q:
+        return []
+    out = []
+    for r in rows:
+        name = norm(r.get("Organisation Name", ""))
+        if not name:
+            continue
+        exact = name == q
+        partial = re.search(rf"\b{re.escape(q)}\b", name) or (len(name) > 3 and re.search(rf"\b{re.escape(name)}\b", q))
+        if (exact or partial) and (not route or route.lower() in (r.get("Route") or "").lower()):
+            out.append({"name": (r.get("Organisation Name") or "").strip(), "town": (r.get("Town/City") or "").strip(),
+                        "rating": (r.get("Type & Rating") or "").strip(), "route": (r.get("Route") or "").strip(),
+                        "exact": bool(exact)})
+    out = list({tuple(m.items()): m for m in out}.values())  # the register repeats some rows
+    out.sort(key=lambda m: (not m["exact"], m["name"]))
+    return out
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Check the UK Register of Licensed Sponsors")
+    p.add_argument("company")
+    p.add_argument("--route", default="Skilled Worker", help='route to require; "" for any')
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--refresh", action="store_true", help="ignore the 24h cache")
+    a = p.parse_args(argv)
+    try:
+        rows = load_register(a.refresh)
+    except Exception as e:
+        print(f"uk_sponsor_check: could not read the register ({type(e).__name__}: {e})", file=sys.stderr)
+        return 2
+    matches = find(rows, a.company, a.route or None)
+    if a.json:
+        print(json.dumps({"query": a.company, "route": a.route, "matches": matches[:25]}, indent=2, ensure_ascii=False))
+    elif matches:
+        print(f"{len(matches)} licensed match(es) for {a.company!r} on route {a.route or 'any'}:")
+        for m in matches[:25]:
+            print(f"  {'=' if m['exact'] else '~'} {m['name']} ({m['town']}) - {m['rating']} - {m['route']}")
+    else:
+        print(f"No match for {a.company!r} on route {a.route or 'any'}. Check the legal entity name before concluding.")
+    return 0 if matches else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,92 @@
+[
+  {
+    "company": "Man Group",
+    "ats": "greenhouse",
+    "slug": "mangroup"
+  },
+  {
+    "company": "Point72",
+    "ats": "greenhouse",
+    "slug": "point72"
+  },
+  {
+    "company": "Jane Street",
+    "ats": "greenhouse",
+    "slug": "janestreet"
+  },
+  {
+    "company": "IMC Trading",
+    "ats": "greenhouse",
+    "slug": "imc"
+  },
+  {
+    "company": "Squarepoint Capital",
+    "ats": "greenhouse",
+    "slug": "squarepointcapital"
+  },
+  {
+    "company": "Jump Trading",
+    "ats": "greenhouse",
+    "slug": "jumptrading"
+  },
+  {
+    "company": "AQR",
+    "ats": "greenhouse",
+    "slug": "aqr"
+  },
+  {
+    "company": "Capco",
+    "ats": "greenhouse",
+    "slug": "capco"
+  },
+  {
+    "company": "Baringa",
+    "ats": "greenhouse",
+    "slug": "baringa"
+  },
+  {
+    "company": "William Blair",
+    "ats": "greenhouse",
+    "slug": "williamblair"
+  },
+  {
+    "company": "Lincoln International",
+    "ats": "greenhouse",
+    "slug": "lincolninternational"
+  },
+  {
+    "company": "AlixPartners",
+    "ats": "greenhouse",
+    "slug": "alixpartners"
+  },
+  {
+    "company": "Monzo",
+    "ats": "greenhouse",
+    "slug": "monzo"
+  },
+  {
+    "company": "GoCardless",
+    "ats": "greenhouse",
+    "slug": "gocardless"
+  },
+  {
+    "company": "General Atlantic",
+    "ats": "greenhouse",
+    "slug": "generalatlantic"
+  },
+  {
+    "company": "Zopa",
+    "ats": "lever",
+    "slug": "zopa"
+  },
+  {
+    "company": "Capula Investment Management",
+    "ats": "workable",
+    "slug": "capula-investment-management-ltd"
+  },
+  {
+    "company": "Interpath Advisory",
+    "ats": "workable",
+    "slug": "interpath-advisory"
+  }
+]
