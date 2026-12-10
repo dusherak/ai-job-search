@@ -117,7 +117,7 @@ Also read the most recent existing CV and cover letter files for concrete struct
 - Follow the moderncv/banking format from `05-cv-templates.md`
 - Tailor the profile statement and experience bullets to the specific role
 - Reframe skills and achievements to match job requirements
-- Keep to 2 pages (**UK mode:** the length table in `11-uk-market.md` section 2 decides instead, e.g. exactly 1 page for finance graduate roles from `cv/main_example_uk.tex`; UK spelling and the "never put on a UK CV" list apply)
+- Keep to 2 pages (**UK mode:** the length table in `11-uk-market.md` section 2 decides instead, e.g. exactly 1 page for finance graduate roles from `cv/uk_example.tex`; UK spelling and the "never put on a UK CV" list apply)
 - **Grounding Audit:** Before writing to disk, audit all tailored bullet points against the union of three sources: `.claude/skills/job-application-assistant/01-candidate-profile.md` + the master CV (`cv/main_example.tex`) + `CLAUDE.md`'s Candidate Profile section to verify that all dates, roles, and metrics match exactly (zero profile drift or fabrication).
 
 ### Cover Letter (`cover_letters/cover_<company>_<role><COVER_EXT>`)

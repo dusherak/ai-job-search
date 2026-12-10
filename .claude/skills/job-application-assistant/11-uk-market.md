@@ -40,7 +40,7 @@ figure below matters to a decision, re-check the GOV.UK page cited there.
 | Experienced hire | 2 pages. |
 | Employer states a length | Follow the employer. |
 
-When the 1-page rule applies, use the UK finance template `cv/main_example_uk.tex`, check with
+When the 1-page rule applies, use the UK finance template `cv/uk_example.tex`, check with
 `python3 tools/verify_pdf.py <pdf> --pages 1`, and treat 2 pages as a failure the same way the
 stock flow treats 3. The relevance-weighted cutting rules still apply.
 
