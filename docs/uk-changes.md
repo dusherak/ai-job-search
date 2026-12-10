@@ -28,6 +28,31 @@ the UK rules automatically; non-UK postings behave exactly as upstream.
 | `docs/how-it-works.md`, `docs/uk-research.md`, `docs/uk-changes.md` (new) | Study notes, sources, this summary. |
 | `README.md` | A short UK mode box near the top: how to switch it on, and the two tools you can run yourself (`--format table` prints a readable list with links; the sponsor check answers Yes / Probably / No in plain words). |
 
+## UK dry run (10 Dec 2026)
+
+Run in a throwaway clone, with no profile filled in and nothing submitted. Each tool that
+`/scrape`, `/rank` and `/apply` call was run in order on a real posting (Man Group, "Analyst,
+Market Data", London):
+
+1. `uk_jobs.py search --source ats --keywords "analyst,graduate"` found 11 London roles from
+   Greenhouse, Workday and Oracle boards. 8 sources were skipped and listed: Workday rate limits
+   and JPMorgan's unreadable robots.txt.
+2. `scrape_state.py candidates` accepted the output as is.
+3. The posting was fetched from Greenhouse's public API with the honest user agent
+   (`fetch_page.py` was not used). `posting_guard.py` said it was clean.
+4. `scrape_state.py store` saved it once `/scrape`'s own fields were filled in (`first_seen`,
+   `posted_date` from `date`, `fit`). `rank_state.py candidates` then listed it for `/rank`.
+5. `uk_sponsor_check.py "Man Group"` **found a bug**, now fixed: dropping "Group" left "man",
+   which matched 32 unrelated firms. Legal suffixes (Ltd, plc, LLP) are still ignored, but
+   words like Group and Holdings now have to match. It now returns only Man Group Services
+   Limited. Goldman Sachs, Jane Street, Lazard, Barclays and Monzo were checked too.
+6. `/apply`'s host check accepts `job-boards.eu.greenhouse.io` and `myworkdayjobs.com`.
+   Oracle links, and firms that host Greenhouse on their own site (Jane Street, William Blair),
+   get the "unverified host" warning. That is the safe default.
+
+Not covered: writing the CV and cover letter needs a real profile, and compiling them needs
+LaTeX, which this Mac doesn't have.
+
 ## What was checked
 
 - Full upstream test suite before and after (see the final line in the commit history /

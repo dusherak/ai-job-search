@@ -40,3 +40,11 @@ class SponsorMatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_short_brand_does_not_match_everything():
+    import uk_sponsor_check as s
+    rows = [{"Organisation Name": n, "Town/City": "London", "Type & Rating": "Worker (A rating)", "Route": "Skilled Worker"}
+            for n in ("Man Group Services Limited", "Man & Co", "Boss Man Booze", "Goldman Sachs International")]
+    assert [m["name"] for m in s.find(rows, "Man Group")] == ["Man Group Services Limited"]
+    assert [m["name"] for m in s.find(rows, "Goldman Sachs")] == ["Goldman Sachs International"]

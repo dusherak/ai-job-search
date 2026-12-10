@@ -42,9 +42,12 @@ NOISE = {"ltd", "limited", "plc", "llp", "lp", "llc", "inc", "uk", "u.k.", "grou
          "international", "europe", "emea", "the", "and", "&", "co", "company", "services", "t/a"}
 
 
-def norm(name):
+LEGAL = {"ltd", "limited", "plc", "llp", "lp", "llc", "inc", "the", "t/a"}  # legal suffixes only
+
+
+def norm(name, drop=NOISE):
     words = re.sub(r"[^a-z0-9& ]+", " ", (name or "").lower().replace(".", "")).split()
-    return " ".join(w for w in words if w not in NOISE)
+    return " ".join(w for w in words if w not in drop)
 
 
 def _get(url):
@@ -69,16 +72,19 @@ def load_register(refresh=False):
 
 def find(rows, company, route=None):
     """Rows whose normalised name contains, or is contained in, the query's."""
-    q = norm(company)
+    q, ql = norm(company), norm(company, LEGAL)
     if not q:
         return []
     out = []
     for r in rows:
-        name = norm(r.get("Organisation Name", ""))
+        raw = r.get("Organisation Name", "")
+        name, light = norm(raw), norm(raw, LEGAL)
         if not name:
             continue
-        exact = name == q
-        partial = re.search(rf"\b{re.escape(q)}\b", name) or (len(name) > 3 and re.search(rf"\b{re.escape(name)}\b", q))
+        # Exact ignores Group/Holdings/UK etc., but not when that leaves a tiny word ("Man Group" -> "man").
+        exact = name == q and (len(q) > 3 or light == ql)
+        # Partial matching keeps those words, so "Man Group" finds "Man Group Services" but not "Man & Co".
+        partial = re.search(rf"\b{re.escape(ql)}\b", light) or (len(light) > 3 and re.search(rf"\b{re.escape(light)}\b", ql))
         if (exact or partial) and (not route or route.lower() in (r.get("Route") or "").lower()):
             out.append({"name": (r.get("Organisation Name") or "").strip(), "town": (r.get("Town/City") or "").strip(),
                         "rating": (r.get("Type & Rating") or "").strip(), "route": (r.get("Route") or "").strip(),
