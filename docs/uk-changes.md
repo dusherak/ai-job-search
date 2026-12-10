@@ -22,6 +22,8 @@ the UK rules automatically; non-UK postings behave exactly as upstream.
 | `.claude/skills/job-scraper/search-queries-uk.md` (new) | UK query template and a table of which UK boards can be read automatically. |
 | `salary_lookup.py` | Also strips Ltd, Limited, plc, LLP, UK when matching names. |
 | `CLAUDE.md`, `SKILL.md`, `04-job-evaluation.md`, `/apply`, `/setup`, `/interview`, `/scrape` | Short additive "UK mode" lines pointing to the new files. `framework_version` bumped on edited skill files. |
+| `/rank` | UK mode: sponsor-register flag on shortlisted UK jobs; scorers quote sponsorship, degree-class and graduation-year conditions as gaps. |
+| `/gmail-sync` | UK mode: UK test/video-interview senders (HireVue, Cappfinity, SHL, Sova, Arctic Shores, Oracle, Eightfold, Pinpoint, Workable) and "assessment centre"/"superday" phrases; strips Limited/plc/LLP when matching. |
 | `tests/test_uk_jobs.py`, `tests/test_uk_sponsor_check.py`, `tests/test_salary_uk_suffixes.py` (new) | Offline tests (no network). |
 | `docs/how-it-works.md`, `docs/uk-research.md`, `docs/uk-changes.md` (new) | Study notes, sources, this summary. |
 
@@ -50,10 +52,8 @@ the UK rules automatically; non-UK postings behave exactly as upstream.
 - `03-writing-style.md` and the stock templates are in American spelling; UK mode overrides
   spelling in output, but the instructions themselves are unchanged.
 - `/apply`'s Step 0 still describes posting language as "Danish or English".
-- `/rank`'s compact rubric does not yet run the UK sponsor check (only `/apply` does), so a
-  ranked shortlist can include roles that later fail UK eligibility.
-- `/gmail-sync` doesn't recognise UK-specific stages (online test invite, HireVue, assessment
-  centre) as named statuses; they are recorded as generic interview stages.
+- `/rank` only flags (never excludes) employers missing from the sponsor register; the full gate runs in `/apply`.
+- `/gmail-sync` maps UK test and assessment-centre emails onto the existing `interview` status; there is no separate status per UK stage.
 - Salary benchmarking has no UK data source.
 
 ## Needs Roman's input
