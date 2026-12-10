@@ -79,7 +79,8 @@ three-source Factual Grounding Audit.
 - Many graduate schemes have **no cover letter**: they ask 2-4 online questions instead
   ("Why this firm?", "Why this division?", "Describe a time you..." with 150-300 word caps).
   Draft these with `08-application-forms.md` and count words programmatically.
-- When a letter is asked for: one page, 3-5 paragraphs, 250-350 words.
+- When a letter is asked for: one page, 3-5 paragraphs, 250-350 words, built from
+  `cover_letters/uk_cover_example.tex` (same `cover.cls` rules as `06-cover-letter-templates.md`).
 - **Salutation and sign-off must agree:**
   | Opening | Closing |
   |---|---|

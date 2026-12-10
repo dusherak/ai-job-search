@@ -402,7 +402,7 @@ Personalise the contact line and the signature inside the file's LaTeX template:
 Create STAR examples from their actual experience (at least 3-4 examples). Path A leaves STAR stubs under "## STAR Candidates (Complete Manually)" rather than full examples; if any stubs are present, mention them in Step 4 so the user knows to flesh them out.
 
 ### 8. Update `cv/main_example.tex`
-Replace placeholder personal data with their actual name, contact info, and add their education and most recent experience entries.
+Replace placeholder personal data with their actual name, contact info, and add their education and most recent experience entries. **UK mode:** fill `cv/uk_example.tex` (the 1-page UK finance graduate CV) the same way, with education first, A-levels and the expected degree class.
 
 ### 9. Generate `.claude/skills/job-scraper/search-queries.md`
 Replace all placeholder tokens in the search queries file with the user's actual information from Section 9 (or the equivalent follow-up questions in Path A's Step A7):
