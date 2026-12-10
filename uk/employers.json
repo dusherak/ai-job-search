@@ -88,5 +88,80 @@
     "company": "Interpath Advisory",
     "ats": "workable",
     "slug": "interpath-advisory"
+  },
+  {
+    "company": "Barclays",
+    "ats": "workday",
+    "slug": "https://barclays.wd3.myworkdayjobs.com/External_Career_Site_Barclays"
+  },
+  {
+    "company": "Morgan Stanley",
+    "ats": "workday",
+    "slug": "https://ms.wd5.myworkdayjobs.com/External"
+  },
+  {
+    "company": "Citi",
+    "ats": "workday",
+    "slug": "https://citi.wd5.myworkdayjobs.com/2"
+  },
+  {
+    "company": "Deutsche Bank",
+    "ats": "workday",
+    "slug": "https://db.wd3.myworkdayjobs.com/DBWebSite"
+  },
+  {
+    "company": "PJT Partners",
+    "ats": "workday",
+    "slug": "https://pjtpartners.wd1.myworkdayjobs.com/Careers"
+  },
+  {
+    "company": "Moelis",
+    "ats": "workday",
+    "slug": "https://moelis.wd1.myworkdayjobs.com/Experienced-Hires"
+  },
+  {
+    "company": "Blackstone",
+    "ats": "workday",
+    "slug": "https://blackstone.wd1.myworkdayjobs.com/Blackstone_Careers"
+  },
+  {
+    "company": "ICG",
+    "ats": "workday",
+    "slug": "https://icg.wd3.myworkdayjobs.com/external_careers"
+  },
+  {
+    "company": "BlackRock",
+    "ats": "workday",
+    "slug": "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional"
+  },
+  {
+    "company": "LSEG",
+    "ats": "workday",
+    "slug": "https://lseg.wd3.myworkdayjobs.com/Careers"
+  },
+  {
+    "company": "Houlihan Lokey (campus)",
+    "ats": "workday",
+    "slug": "https://hl.wd1.myworkdayjobs.com/Campus"
+  },
+  {
+    "company": "JPMorgan Chase",
+    "ats": "oracle",
+    "slug": "https://jpmc.fa.oraclecloud.com|CX_1001"
+  },
+  {
+    "company": "Lazard",
+    "ats": "oracle",
+    "slug": "https://icbpjb.fa.ocs.oraclecloud.com|LazardProfessionalCareers"
+  },
+  {
+    "company": "Schroders",
+    "ats": "oracle",
+    "slug": "https://ekbq.fa.em2.oraclecloud.com|CX_2"
+  },
+  {
+    "company": "WTW",
+    "ats": "oracle",
+    "slug": "https://eedu.fa.em3.oraclecloud.com|CX_1003"
   }
 ]

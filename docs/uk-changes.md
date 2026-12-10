@@ -15,7 +15,7 @@ the UK rules automatically; non-UK postings behave exactly as upstream.
 |---|---|
 | `.claude/skills/job-application-assistant/11-uk-market.md` (new) | UK spelling, dates, £; UK CV rules (1 page for finance graduate roles, 1-2 full pages otherwise, education first, A-levels and expected class, no photo/DOB/nationality); letter salutation/sign-off pairing; **UK eligibility gate** (sponsor register, "right to work" wording, £33,400 new-entrant floor, 18-month Graduate visa from 1 Jan 2027); academic bar, intake year and rolling-deadline checks; form fields the agent must never fill (equality monitoring, social mobility, right to work); salary and offer notes; UK sources and extra known ATS hosts. |
 | `.claude/skills/job-application-assistant/12-uk-assessments.md` (new) | Online tests (SHL, Cappfinity, Arctic Shores, SJTs), HireVue, assessment centres and superdays, finance technicals, commercial awareness. Hard honesty rule: practice and coaching only, never help during a live test. |
-| `tools/uk_jobs.py` (new) + `uk/employers.json` (new) | Searches public Greenhouse/Lever/Workable boards of 18 London finance employers (each verified live with London roles on 10 Dec 2026) and the TargetJobs sitemap. Honest user agent, robots.txt enforced with the repo's own strict parser, no browser fallback, 1 page/s on TargetJobs, 3 s between Workable calls. Reports skipped sources instead of working around them. |
+| `tools/uk_jobs.py` (new) + `uk/employers.json` (new) | Searches public Greenhouse/Lever/Workable/Workday/Oracle boards of 33 London finance employers (10 Dec 2026: 25 answered with live roles; JPMorgan refuses robots.txt and some Workday sites were rate-limited, so those are skipped and listed) and the TargetJobs sitemap. Honest user agent, robots.txt enforced with the repo's own strict parser, no browser fallback, 1 page/s on TargetJobs, 3 s between Workable calls, 5 s between Workday firms. Reports skipped sources instead of working around them. |
 | `tools/uk_sponsor_check.py` (new) | Looks a company up on the GOV.UK Register of Licensed Sponsors (via the GOV.UK Content API, cached 24 h). Exit 0 match / 1 none / 2 unreadable. |
 | `cv/uk_example.tex` (new) | One-page UK finance graduate CV (moderncv banking, same ATS-safe preamble as the stock CV). |
 | `cover_letters/uk_cover_example.tex` (new) | UK letter: UK date, named-person salutation, sincerely/faithfully sign-off. |
@@ -72,9 +72,10 @@ the UK rules automatically; non-UK postings behave exactly as upstream.
    requires a reviewed allowlist change. Claude Code will ask before running them. If you want
    them pre-approved, add them to `ALLOWED_SKILL_TOOLS` in `tools/security_guards.py` and to
    `settings.json` together.
-4. **Employer list:** `uk/employers.json` has 18 verified public boards. Add your targets
-   (banks on Workday/Oracle/Eightfold need a different adapter; your job agent already has
-   those and could be the better place for them).
+4. **Employer list:** `uk/employers.json` has 33 public boards, including banks on Workday
+   (Barclays, Deutsche Bank, Morgan Stanley, Citi...) and Oracle (Lazard, Schroders, WTW).
+   Add your targets. Eightfold (Millennium, BCG) has no reader yet. JPMorgan is listed but
+   skipped because its robots.txt is unreadable.
 5. **Reed / Adzuna keys:** their official APIs need free keys and their robots.txt disallows
    the API paths for crawlers, so they're not used. Your call whether keyed API use is fine.
 6. **Sponsorship profile line:** write your actual status, e.g.

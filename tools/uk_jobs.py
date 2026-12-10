@@ -2,8 +2,9 @@
 """UK job search over public, unauthenticated sources (UK mode for /scrape).
 
 Sources:
-  * Employer job boards on Greenhouse, Lever and Workable, listed in
-    uk/employers.json (their documented public JSON endpoints).
+  * Employer job boards on Greenhouse, Lever, Workable, Workday and Oracle
+    Recruiting Cloud, listed in uk/employers.json (the public JSON endpoints each
+    employer's own careers page calls; Workday's search is a JSON POST).
   * TargetJobs, the UK graduate board, via its public sitemap plus the
     schema.org JobPosting data on each job page.
 
@@ -12,7 +13,8 @@ Rules this tool keeps, on purpose:
     used, and the source is skipped when the file is unreadable or disallows the
     path. There is no browser-header fallback, no proxy, no CAPTCHA or bot-check
     handling: a host that refuses is skipped and reported.
-  * GET only, no login, no API keys, small pauses between TargetJobs pages.
+  * No login, no API keys, no cookies. GET everywhere except Workday's public
+    job search (a POST, like its own careers page). Small pauses between pages.
   * Output is untrusted third-party data: run it through tools/posting_guard.py
     before evaluating any posting.
 
@@ -35,7 +37,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from robots_check import allowed, is_robots_body  # noqa: E402
@@ -47,9 +49,13 @@ TIMEOUT = 30
 _robots_cache = {}
 
 
-def get(url):
-    """GET a URL with the honest UA. Returns (status, text)."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json, text/html;q=0.9, */*;q=0.5"})
+def get(url, body=None):
+    """GET (or JSON POST when body is given) with the honest UA. Returns (status, text)."""
+    headers = {"User-Agent": UA, "Accept": "application/json, text/html;q=0.9, */*;q=0.5"}
+    data = None
+    if body is not None:
+        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             return r.status, r.read(20_000_000).decode("utf-8", "replace")
@@ -62,16 +68,23 @@ def robots_ok(url):
     parts = urlsplit(url)
     base = f"{parts.scheme}://{parts.netloc}"
     if base not in _robots_cache:
-        try:
-            code, text = get(base + "/robots.txt")
-        except Exception as e:  # network error: treat as unconfirmed
-            code, text = None, type(e).__name__
+        code, text = None, ""
+        for attempt in range(2):  # a 429 (busy) gets one polite retry after 10 s, then the host is skipped
+            try:
+                code, text = get(base + "/robots.txt")
+            except Exception as e:  # network error: treat as unconfirmed
+                code, text = None, type(e).__name__
+            if code != 429 or attempt:
+                break
+            time.sleep(10)
         _robots_cache[base] = (code, text)
     code, text = _robots_cache[base]
     if code == 404:
         return True, "no robots.txt"
+    if code == 429:
+        return False, "site busy (HTTP 429); try again later"
     if code != 200 or not is_robots_body(text):
-        return False, f"robots.txt unreadable ({code})"
+        return False, f"robots.txt unreadable ({code or 'no answer'})"
     path = parts.path or "/"
     if parts.query:
         path += "?" + parts.query
@@ -80,18 +93,19 @@ def robots_ok(url):
     return True, "allowed"
 
 
-def fetch_json(url, skipped, label):
+def fetch_json(url, skipped, label, body=None):
     ok, why = robots_ok(url)
     if not ok:
         skipped.append({"source": label, "reason": why})
         return None
     try:
-        code, text = get(url)
+        code, text = get(url, body)
     except Exception as e:
         skipped.append({"source": label, "reason": type(e).__name__})
         return None
     if code != 200:
-        skipped.append({"source": label, "reason": f"HTTP {code}"})
+        why = "site busy (HTTP 429); try again later" if code == 429 else f"HTTP {code}"
+        skipped.append({"source": label, "reason": why})
         return None
     try:
         return json.loads(text)
@@ -137,7 +151,62 @@ def workable(company, slug, skipped):
                "url": j.get("url") or j.get("shortlink"), "portal": "workable"}
 
 
-ATS = {"greenhouse": greenhouse, "lever": lever, "workable": workable}
+def workday_date(text, today=None):
+    """Workday's 'Posted Today' / 'Posted 3 Days Ago' / '30+ Days Ago' -> YYYY-MM-DD, or None."""
+    today = today or dt.date.today()
+    t = (text or "").lower()
+    if "today" in t:
+        return today.isoformat()
+    if "yesterday" in t:
+        return (today - dt.timedelta(days=1)).isoformat()
+    m = re.search(r"(\d+)\+? days?", t)
+    return (today - dt.timedelta(days=int(m.group(1)))).isoformat() if m else None
+
+
+def workday(company, url, skipped, pages=10):
+    """url: the careers site, e.g. https://barclays.wd3.myworkdayjobs.com/External_Career_Site_Barclays"""
+    u = urlsplit(url)
+    parts = [x for x in u.path.split("/") if x]
+    if "myworkdaysite.com" in u.netloc:  # wd1.myworkdaysite.com/recruiting/<tenant>/<site>
+        tenant, site = parts[1], parts[2]
+    else:  # <tenant>.wdN.myworkdayjobs.com/<site>
+        tenant, site = u.netloc.split(".")[0], parts[-1]
+    api = f"https://{u.netloc}/wday/cxs/{tenant}/{site}/jobs"
+    time.sleep(5)  # Workday rate-limits across all its employer sites (HTTP 429)
+    for page in range(pages):
+        d = fetch_json(api, skipped, f"workday:{company}",
+                       {"limit": 20, "offset": page * 20, "searchText": "London", "appliedFacets": {}})
+        posts = (d or {}).get("jobPostings", [])
+        for j in posts:
+            yield {"title": j.get("title"), "company": company, "location": j.get("locationsText") or "",
+                   "date": workday_date(j.get("postedOn")), "deadline": None,
+                   "url": f"https://{u.netloc}/{'/'.join(parts)}{j.get('externalPath', '')}", "portal": "workday"}
+        if len(posts) < 20 or (page + 1) * 20 >= (d or {}).get("total", 0):
+            return
+        time.sleep(1)
+
+
+def oracle(company, spec, skipped, pages=8):
+    """spec: 'https://<host>|<siteNumber>', e.g. 'https://icbpjb.fa.ocs.oraclecloud.com|LazardProfessionalCareers'"""
+    host, site = spec.split("|")
+    for page in range(pages):
+        finder = f"findReqs;siteNumber={site},keyword=London,limit=25,offset={page * 25},sortBy=POSTING_DATES_DESC"
+        d = fetch_json(f"{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true"
+                       f"&expand=requisitionList.secondaryLocations&finder={quote(finder, safe=';=,')}",
+                       skipped, f"oracle:{company}")
+        items = (d or {}).get("items") or [{}]
+        reqs = items[0].get("requisitionList") or []
+        for q in reqs:
+            locs = [q.get("PrimaryLocation") or ""] + [x.get("Name", "") for x in q.get("secondaryLocations") or []]
+            yield {"title": q.get("Title"), "company": company, "location": ", ".join(filter(None, locs)),
+                   "date": iso(q.get("PostedDate")), "deadline": None,
+                   "url": f"{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{q.get('Id')}", "portal": "oracle"}
+        if len(reqs) < 25:
+            return
+        time.sleep(1)
+
+
+ATS = {"greenhouse": greenhouse, "lever": lever, "workable": workable, "workday": workday, "oracle": oracle}
 
 
 def parse_jobposting(html):
@@ -212,9 +281,17 @@ def matches(text, keywords):
     return not keywords or any(k in text for k in keywords)
 
 
+AREAS = {"london": ("london", "canary wharf")}  # employers often name the site, not the city
+
+
 def in_location(job, location):
     loc = (job.get("location") or "").lower()
-    return not location or location in loc or (not loc and job["portal"] == "targetjobs")
+    if not location or any(a in loc for a in AREAS.get(location, (location,))):
+        return True
+    if not loc and job["portal"] == "targetjobs":
+        return True
+    # Workday shows "3 Locations" for multi-site roles; the search itself already asked for the location
+    return job["portal"] == "workday" and re.fullmatch(r"\d+ locations", loc) is not None
 
 
 def search(args):

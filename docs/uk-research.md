@@ -110,9 +110,11 @@ a readable robots.txt that allows the path are used by `tools/uk_jobs.py`.
 | Ashby (`api.ashbyhq.com`) | robots.txt returns **401** (policy unreadable); `jobs.ashbyhq.com` disallows `/api/` | No (unconfirmed) |
 | SmartRecruiters API (`api.smartrecruiters.com`) | `Disallow: /` for everyone except LinkedInBot | **No** |
 | TargetJobs | `Allow: /`; sitemap at `/sitemap-0.xml`, job pages carry schema.org JobPosting | **Yes**, 1 page per second, capped |
-| Prospects | Allows job pages (disallows `/redirect/`, `/apply`) | Not yet (candidate) |
-| Gradcracker | Allows all but `/keyword-search`, `/out`, downloads | Not yet (candidate) |
-| eFinancialCareers | Disallows `/search`; publishes a latest-jobs sitemap | Not yet (candidate, via sitemap) |
+| Workday job sites (`*.myworkdayjobs.com`) | Readable where answered (e.g. Barclays: disallows only `/Private/`, `/refreshFacet/`); Workday answers **429** to repeated calls across all its employer sites | **Yes** (added 10 Dec), 5 s between firms, one 10 s retry on 429, then skipped |
+| Oracle Recruiting Cloud (`*.oraclecloud.com`) | Lazard host: no robots.txt (404 = allowed). **JPMorgan host: robots.txt 403** | **Yes** for Lazard, Schroders, WTW; **JPMorgan skipped** (policy unreadable) |
+| Prospects | Allows job pages (disallows `/redirect/`, `/apply`), but vacancy lists are drawn by JavaScript and the sitemap lists only advice pages | **No**: nothing static to read (not a bot check); WebSearch `site:` fallback |
+| Gradcracker | robots.txt allows job pages, but `/sitemap.xml` served a **Cloudflare "Just a moment" challenge** (10 Dec) | **No: bot check, skipped**, check by hand |
+| eFinancialCareers | robots.txt disallows `/search`; the jobs sitemap served an **AWS WAF "Human Verification" page** (10 Dec) | **No: bot check, skipped**, check by hand |
 | Civil Service Jobs | Allow all | Not yet (not finance-focused) |
 | Indeed UK | Robots allow many paths, but Indeed's terms forbid scraping | **No**, manual only |
 | Reed | `/api/` disallowed for all agents; the official API needs a free key | No (key API is Roman's call) |
@@ -135,6 +137,10 @@ known hosts to verify.
 - `brightnetwork.co.uk` (all pages tried, including robots.txt): Cloudflare challenge. Not opened, not retried.
 - `milkround.com/robots.txt`: Access Denied.
 - `adzuna.co.uk/robots.txt`: 403 (the separate API host disallows all).
+- `gradcracker.com/sitemap.xml`: Cloudflare challenge (10 Dec). Not opened, not retried.
+- `efinancialcareers.co.uk/gb-en-jobs-sitemap.xml`: AWS WAF "Human Verification" (10 Dec). Not opened, not retried.
+- `jpmc.fa.oraclecloud.com/robots.txt`: 403, so JPMorgan's job API is not used.
+- Several Workday sites (Morgan Stanley, Citi, Moelis, PJT, Blackstone and others) answered 429 "too many requests" after repeated test runs. That is rate limiting, not a bot check: the tool waits once, then skips and says so.
 
 ## 10. Instructions aimed at AI
 

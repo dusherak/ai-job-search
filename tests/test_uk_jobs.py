@@ -13,7 +13,7 @@ ROBOTS_OK = "User-agent: *\nAllow: /\n"
 
 
 def fake_get(routes):
-    def get(url):
+    def get(url, body=None):
         for prefix, reply in routes.items():
             if url.startswith(prefix):
                 return reply
@@ -95,3 +95,26 @@ def test_table_shows_link_count_and_skipped():
     assert "https://x/1" in text and "date unknown" in text and "closes 2027-01-05" in text
     assert "1 role found." in text and "lever:acme: HTTP 404" in text and "London  ·" in text
     assert "No matching roles" in uk_jobs.table({"results": [], "skipped": []})
+
+
+def test_workday_dates_and_locations():
+    today = uk_jobs.dt.date(2026, 12, 10)
+    assert uk_jobs.workday_date("Posted Today", today) == "2026-12-10"
+    assert uk_jobs.workday_date("Posted Yesterday", today) == "2026-12-09"
+    assert uk_jobs.workday_date("Posted 30+ Days Ago", today) == "2026-11-10"
+    assert uk_jobs.workday_date("", today) is None
+    wd = {"portal": "workday"}
+    assert uk_jobs.in_location(dict(wd, location="Canary Wharf, 1 Churchill Place"), "london")
+    assert uk_jobs.in_location(dict(wd, location="2 Locations"), "london")
+    assert not uk_jobs.in_location(dict(wd, location="Chennai, DLF IT Park"), "london")
+    assert not uk_jobs.in_location({"portal": "greenhouse", "location": "2 Locations"}, "london")
+
+
+def test_oracle_parses_requisitions():
+    page = {"items": [{"requisitionList": [{"Id": "7", "Title": "Analyst", "PrimaryLocation": "London",
+                                            "PostedDate": "2026-12-01", "secondaryLocations": []}]}]}
+    with mock.patch.object(uk_jobs, "fetch_json", return_value=page):
+        jobs = list(uk_jobs.oracle("Lazard", "https://h|SITE", [], pages=1))
+    assert jobs == [{"title": "Analyst", "company": "Lazard", "location": "London", "date": "2026-12-01",
+                     "deadline": None, "url": "https://h/hcmUI/CandidateExperience/en/sites/SITE/job/7",
+                     "portal": "oracle"}]

@@ -10,9 +10,10 @@ fallback and are never passed to a CLI.
 
 | Source | How `/scrape` reaches it |
 |---|---|
-| Employer boards on Greenhouse, Lever, Workable | `tools/uk_jobs.py` (public JSON APIs, robots.txt enforced). Add employers to `uk/employers.json`. |
+| Employer boards on Greenhouse, Lever, Workable, Workday, Oracle | `tools/uk_jobs.py` (public JSON APIs, robots.txt enforced). Add employers to `uk/employers.json`. Workday sites may answer 429 (busy): they are skipped and listed, so retry later. JPMorgan's Oracle host refuses robots.txt: check jpmorganchase.com/careers by hand. |
 | TargetJobs | `tools/uk_jobs.py` (public sitemap + JobPosting data, 1 page/s). |
-| Gradcracker, Prospects, eFinancialCareers, Civil Service Jobs | WebSearch `site:` fallback below. |
+| Prospects, Civil Service Jobs | WebSearch `site:` fallback below (Prospects lists vacancies only via JavaScript). |
+| Gradcracker, eFinancialCareers | Bot-checked: WebSearch `site:` fallback below, never fetch the site itself. |
 | Bright Network, Milkround | Bot-checked / access denied: **check by hand**, never fetch automatically. |
 | Indeed UK | Terms forbid scraping: check by hand. |
 | Reed, Adzuna | Official APIs need a free key and their robots.txt disallows the API paths for crawlers; not used. |
