@@ -30,6 +30,7 @@ import re
 import sys
 import tempfile
 import time
+import unicodedata
 import urllib.request
 
 PAGE_API = "https://www.gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers"
@@ -46,7 +47,8 @@ LEGAL = {"ltd", "limited", "plc", "llp", "lp", "llc", "inc", "the", "t/a"}  # le
 
 
 def norm(name, drop=NOISE):
-    words = re.sub(r"[^a-z0-9& ]+", " ", (name or "").lower().replace(".", "")).split()
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name or "") if not unicodedata.combining(c))  # é -> e
+    words = re.sub(r"[^a-z0-9& ]+", " ", plain.lower().replace(".", "")).split()
     return " ".join(w for w in words if w not in drop)
 
 
@@ -64,8 +66,13 @@ def load_register(refresh=False):
         if not urls:
             raise RuntimeError("no CSV attachment on the GOV.UK register page")
         data = _get(urls[0])
-        with open(CACHE, "wb") as f:
+        if b"Organisation Name" not in data[:1000]:
+            raise RuntimeError("the download is not the sponsor register")
+        # replaced in one step: a half-written cache would answer "No" for licensed employers all day
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(CACHE))
+        with os.fdopen(fd, "wb") as f:
             f.write(data)
+        os.replace(tmp, CACHE)
     with open(CACHE, encoding="utf-8-sig", errors="replace") as f:
         return list(csv.DictReader(f))
 
@@ -75,6 +82,9 @@ def find(rows, company, route=None):
     q, ql = norm(company), norm(company, LEGAL)
     if not q:
         return []
+    # "JPMorgan" is "J.P. Morgan" on the register: spacing is ignored for names long enough to be distinctive
+    letters = ql.replace(" ", "")
+    spaced = re.compile(r"\b" + (r"\s?".join(map(re.escape, letters)) if len(letters) > 5 else re.escape(ql)) + r"\b")
     out = []
     for r in rows:
         raw = r.get("Organisation Name", "")
@@ -84,7 +94,7 @@ def find(rows, company, route=None):
         # Exact ignores Group/Holdings/UK etc., but not when that leaves a tiny word ("Man Group" -> "man").
         exact = name == q and (len(q) > 3 or light == ql)
         # Partial matching keeps those words, so "Man Group" finds "Man Group Services" but not "Man & Co".
-        partial = re.search(rf"\b{re.escape(ql)}\b", light) or (len(light) > 3 and re.search(rf"\b{re.escape(light)}\b", ql))
+        partial = spaced.search(light) or (len(light) > 3 and re.search(rf"\b{re.escape(light)}\b", ql))
         if (exact or partial) and (not route or route.lower() in (r.get("Route") or "").lower()):
             out.append({"name": (r.get("Organisation Name") or "").strip(), "town": (r.get("Town/City") or "").strip(),
                         "rating": (r.get("Type & Rating") or "").strip(), "route": (r.get("Route") or "").strip(),

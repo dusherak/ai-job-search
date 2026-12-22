@@ -137,3 +137,36 @@ def test_stale_intake_years():
     assert uk_jobs.stale_intake("Graduates (2021 Summer intake)", 2026)
     assert not uk_jobs.stale_intake("2027 Summer Analyst Programme", 2026)
     assert not uk_jobs.stale_intake("Graduate Analyst", 2026)
+    assert not uk_jobs.stale_intake("Graduate Programme 2026/27", 2027)
+    assert not uk_jobs.stale_intake("Internship 2026-2027", 2027)
+    assert not uk_jobs.stale_intake("2027 Analyst (Class of 2026)", 2027)
+    assert uk_jobs.stale_intake("Graduate Analyst 2025/26 intake", 2027)
+
+
+def test_nonsense_epoch_is_unknown_date():
+    assert uk_jobs.iso(1e18) is None
+
+
+def test_one_broken_source_does_not_stop_the_search():
+    good = {"title": "Analyst", "company": "B", "location": "London", "date": None, "deadline": None, "url": "u", "portal": "lever"}
+    boards = [{"company": "A", "ats": "greenhouse", "slug": "a"}, {"company": "B", "ats": "lever", "slug": "b"}]
+    args = mock.Mock(keywords="", exclude="", location="london", days=14, source="ats", max_pages=0)
+    with mock.patch.object(uk_jobs, "fetch_json", return_value={"jobs": None}), \
+         mock.patch.dict(uk_jobs.ATS, {"lever": lambda *a: [good]}), \
+         mock.patch.object(uk_jobs, "EMPLOYERS", mock.Mock(read_text=lambda **k: json.dumps(boards))):
+        out = uk_jobs.search(args)
+    assert out["results"] == [good]
+    assert out["skipped"][0]["source"] == "greenhouse:A"
+
+
+def test_unread_targetjobs_pages_are_reported():
+    today = uk_jobs.dt.date.today().isoformat()
+    xml = "".join(f"<loc>https://targetjobs.co.uk/jobs/analyst-{n}</loc><lastmod>{today}</lastmod>" for n in (1, 2))
+    page = '<script type="application/ld+json">{"@type":"JobPosting","title":"Analyst"}</script>'
+    routes = {"https://targetjobs.co.uk/sitemap": (200, xml), "https://targetjobs.co.uk/jobs/analyst-1": (200, page),
+              "https://targetjobs.co.uk/jobs/analyst-2": (500, "")}
+    skipped = []
+    with mock.patch.object(uk_jobs, "get", fake_get(routes)), mock.patch.object(uk_jobs, "robots_ok", return_value=(True, "")), \
+         mock.patch.object(uk_jobs.time, "sleep"):
+        assert len(list(uk_jobs.targetjobs([], 14, 10, skipped))) == 1
+    assert skipped == [{"source": "targetjobs", "reason": "1 of 2 job pages could not be read"}]

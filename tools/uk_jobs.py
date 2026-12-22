@@ -121,7 +121,10 @@ def iso(value):
         return None
     if isinstance(value, (int, float)):  # Lever sends epoch milliseconds, Eightfold epoch seconds
         secs = value / 1000 if value > 1e11 else value
-        return dt.datetime.fromtimestamp(secs, dt.timezone.utc).date().isoformat()
+        try:
+            return dt.datetime.fromtimestamp(secs, dt.timezone.utc).date().isoformat()
+        except (ValueError, OverflowError, OSError):  # a nonsense number is an unknown date
+            return None
     m = re.match(r"(\d{4}-\d{2}-\d{2})", str(value))
     return m.group(1) if m else None
 
@@ -292,20 +295,25 @@ def targetjobs(keywords, days, max_pages, skipped):
     if len(todo) > max_pages:
         skipped.append({"source": "targetjobs",
                         "reason": f"{len(todo) - max_pages} older matching pages not read (raise --max-pages to read more)"})
-    todo = todo[:max_pages]
+    todo, failed = todo[:max_pages], 0
     for n, url in enumerate(todo, 1):
         progress(f"TargetJobs: reading page {n}/{len(todo)}")
         ok, why = robots_ok(url)
         if not ok:
+            failed += 1
             continue
         time.sleep(1)  # be gentle: one page a second
         try:
             code, html = get(url)
+            rec = parse_jobposting(html) if code == 200 else None
         except Exception:
-            continue
-        rec = parse_jobposting(html) if code == 200 else None
+            rec = None
         if rec and rec["title"]:
             yield dict(rec, url=url, portal="targetjobs")
+        else:
+            failed += 1
+    if failed:
+        skipped.append({"source": "targetjobs", "reason": f"{failed} of {len(todo)} job pages could not be read"})
 
 
 def progress(msg):
@@ -320,9 +328,13 @@ def matches(text, keywords):
 
 
 def stale_intake(title, year=None):
-    """True when the title names an intake year already past, e.g. 'Graduates (2021 Summer intake)'."""
+    """True when the latest year in the title is already past, e.g. 'Graduates (2021 Summer intake)'.
+    '2026/27' runs into 2027."""
     year = year or dt.date.today().year
-    return any(int(y) < year for y in re.findall(r"\b(20\d\d)\b", title or ""))
+    years = []
+    for y, end in re.findall(r"\b(20\d\d)(?:\s*[/\u2013-]\s*(?:20)?(\d\d))?\b", title or ""):
+        years += [int(y)] + ([int(y) + 1] if end and int(end) == (int(y) + 1) % 100 else [])
+    return bool(years) and max(years) < year
 
 
 def excluded(title, words):
@@ -344,6 +356,14 @@ def in_location(job, location):
     return job["portal"] == "workday" and re.fullmatch(r"\d+ locations", loc) is not None
 
 
+def safely(jobs, source, skipped):
+    """Yield a source's jobs; an unexpected reply ends that source only, and is reported."""
+    try:
+        yield from jobs
+    except Exception as e:
+        skipped.append({"source": source, "reason": f"unexpected reply ({type(e).__name__}); jobs from it may be missing"})
+
+
 def search(args):
     keywords = [k.strip().lower() for k in args.keywords.split(",") if k.strip()]
     exclude = [k.strip().lower() for k in args.exclude.split(",") if k.strip()]
@@ -358,11 +378,11 @@ def search(args):
             if not fn:
                 skipped.append({"source": e.get("company", "?"), "reason": f"unsupported ats {e.get('ats')!r}"})
                 continue
-            for j in fn(e["company"], e["slug"], skipped):
+            for j in safely(fn(e["company"], e["slug"], skipped), f"{e['ats']}:{e['company']}", skipped):
                 if matches(j["title"], keywords) and in_location(j, location):
                     results.append(j)
     if args.source in ("targetjobs", "all"):
-        for j in targetjobs(keywords, args.days, args.max_pages, skipped):
+        for j in safely(targetjobs(keywords, args.days, args.max_pages, skipped), "targetjobs", skipped):
             if in_location(j, location) and (not j["deadline"] or j["deadline"] >= dt.date.today().isoformat()):
                 results.append(j)
     # 14-day window, like /scrape; undated postings are kept and flagged by /scrape as "date unknown"
