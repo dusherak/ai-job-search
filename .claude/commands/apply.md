@@ -53,7 +53,7 @@ python3 salary_lookup.py "<Company Name>" --json
 
 If the posting specifies a city, add `--city "<City>"` to narrow results. Parse the JSON output and include the salary benchmark in the evaluation. If the tool is not configured or returns an error, skip the salary benchmark.
 
-**UK mode:** read `11-uk-market.md` now. Run its section 4 eligibility checks (for a candidate who needs sponsorship: `python3 tools/uk_sponsor_check.py "<Company>"`) and section 5 additions (academic bar, intake year, rolling deadline), and show the `UK eligibility:` line in the evaluation.
+**UK mode:** read `11-uk-market.md` now. Run its section 4 eligibility checks (for a candidate who needs sponsorship: `python3 tools/uk_visa_check.py "<Company>" --posting <file>`) and section 5 additions (academic bar, intake year, rolling deadline), and show the `UK eligibility:` line in the evaluation.
 
 ### Source Host Verification (when input is a URL)
 

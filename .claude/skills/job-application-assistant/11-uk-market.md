@@ -1,5 +1,5 @@
 ---
-framework_version: 1.1.0
+framework_version: 1.2.0
 ---
 
 # UK Market Mode
@@ -98,7 +98,10 @@ three-source Factual Grounding Audit.
 ## 4. Eligibility gate: UK specifics (extends `04-job-evaluation.md`)
 
 Run the generic Eligibility Gate first. Then, for a candidate whose UK work authorisation
-entry says they need sponsorship now or later:
+entry says they need sponsorship now or later, save the posting text to a file and run
+`python3 tools/uk_visa_check.py "<employer>" --posting <file> --graduate-visa-from <YYYY-MM-DD>`.
+It applies rules 1-5 below and prints the `UK eligibility:` line with quotes. It matches fixed
+wording, so still read the posting yourself; where your reading is stricter, yours wins.
 
 1. **Sponsor register check:** `python3 tools/uk_sponsor_check.py "<employer>"`.
    - Exit 0 with an exact or clearly same-group match on Skilled Worker: note "licensed
