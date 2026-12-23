@@ -48,3 +48,26 @@ def test_short_brand_does_not_match_everything():
             for n in ("Man Group Services Limited", "Man & Co", "Boss Man Booze", "Goldman Sachs International")]
     assert [m["name"] for m in s.find(rows, "Man Group")] == ["Man Group Services Limited"]
     assert [m["name"] for m in s.find(rows, "Goldman Sachs")] == ["Goldman Sachs International"]
+
+
+def test_spacing_and_accents_do_not_hide_a_sponsor():
+    rows = [{"Organisation Name": n, "Route": "Skilled Worker"} for n in ("J.P. Morgan Securities plc", "Société Générale", "B P Foods Ltd")]
+    assert [m["name"] for m in s.find(rows, "JPMorgan")] == ["J.P. Morgan Securities plc"]
+    assert [m["name"] for m in s.find(rows, "Societe Generale")] == ["Société Générale"]
+    assert s.find(rows, "BP") == []          # too short to ignore spacing
+
+
+def test_bad_download_is_not_cached(tmp_path, monkeypatch):
+    cache = tmp_path / "register.csv"
+    monkeypatch.setattr(s, "CACHE", str(cache))
+    page = b'{"details": {"attachments": [{"url": "https://x/r.csv"}]}}'
+    reply = {"csv": b"<html>Service unavailable</html>"}
+    monkeypatch.setattr(s, "_get", lambda url: reply["csv"] if url.endswith(".csv") else page)
+    try:
+        s.load_register()
+        assert False, "a page that is not the register was accepted"
+    except RuntimeError:
+        assert not cache.exists()
+    reply["csv"] = "Organisation Name,Route\nAcme Ltd,Skilled Worker\n".encode()
+    assert s.load_register()[0]["Organisation Name"] == "Acme Ltd"
+    assert [p.name for p in tmp_path.iterdir()] == ["register.csv"]

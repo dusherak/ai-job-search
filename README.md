@@ -40,11 +40,12 @@
 > **🇬🇧 UK mode (this fork).** Applying for UK jobs? Run `/setup` and answer **UK** when it asks for your market
 > (or set `- **Market:** UK` in `CLAUDE.md`). UK postings then get UK-style CVs (1 page for finance graduate
 > roles, no photo or date of birth) and letters, a visa-sponsor check against the official GOV.UK register,
-> and prep for online tests, HireVue and assessment centres. Two tools also work on their own:
+> and prep for online tests, HireVue and assessment centres. Three tools also work on their own:
 >
 > ```bash
 > python3 tools/uk_jobs.py search --keywords "analyst,graduate" --format table
 > python3 tools/uk_sponsor_check.py "Goldman Sachs"
+> python3 tools/uk_visa_check.py "Goldman Sachs" --posting posting.txt --graduate-visa-from 2027-09-01
 > ```
 >
 > What changed and why: [`docs/uk-changes.md`](docs/uk-changes.md). Sources: [`docs/uk-research.md`](docs/uk-research.md).
