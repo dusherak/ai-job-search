@@ -35,10 +35,36 @@ def test_postings_that_rule_you_out(text):
 @pytest.mark.parametrize("text", [
     "We offer visa sponsorship. Salary £45,000.",
     "Salary £45,000. We cannot sponsor charity events.",
-    "You will analyse security clearance data. £45,000.",
+    "Salary £45,000. You will cover financial sponsors and private equity clients.",
 ])
 def test_postings_that_do_not(text):
     assert verdict(text) == "PASS"
+
+
+@pytest.mark.parametrize("text", [
+    "Candidates requiring sponsorship will not be considered.",
+    "Regrettably, visa sponsorship cannot be provided.",
+    "We won't be able to sponsor your visa.",
+    "We are unable to sponsor.",
+])
+def test_more_ways_of_saying_no(text):
+    assert verdict(text) == "FAIL"
+
+
+@pytest.mark.parametrize("text", [
+    "This role is not open to applicants who need sponsorship.",
+    "Sponsorship is offered only to experienced hires.",
+    "We're not always able to provide sponsorship.",
+    "As a small firm we have no sponsor licence.",
+    "This post is reserved for UK nationals.",
+    "You will analyse security clearance data.",                      # harmless, but worth a glance
+    "If you cannot work without sponsorship, we can sponsor you.",    # a condition, not a refusal
+    "You do not need to be a British citizen.",
+])
+def test_other_visa_lines_are_quoted_never_passed(text):
+    out = v.check("Acme", "Great team. " + text + " £45,000.", EXACT)
+    assert out["verdict"] == "FLAG"
+    assert text.rstrip(".") in " ".join(out["reasons"])
 
 
 def test_register_result_decides_what_the_posting_leaves_open():
@@ -59,6 +85,8 @@ def test_salary():
     assert v.top_salary("Pay: £45k")[0] == 45000
     assert v.top_salary("We manage £50,000,000 and £120bn for clients and 45,000 people") == (None, None)
     assert v.top_salary("a £50 million fund, £50m") == (None, None)
+    assert v.top_salary("£40,000-45,000")[0] == v.top_salary("£40-45k")[0] == v.top_salary("GBP 45,000")[0] == 45000
+    assert [v.programme_months(t) for t in ("The programme lasts three years", "a 2-3 year scheme", "no length")] == [36, 36, None]
     assert verdict("Pay £31,500.") == "FLAG"
     assert verdict("Pay £33,400.") == "PASS"
     assert verdict("A great role.", salary=30000) == "FLAG"
